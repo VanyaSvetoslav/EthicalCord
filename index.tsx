@@ -29,6 +29,7 @@ import { appendLogEntry, loadLog } from "./utils/blockLog";
 import {
     decideDomain,
     extractHostname,
+    isBlacklisted,
     parseDomainList,
     validateDomainList
 } from "./utils/domainMatcher";
@@ -125,7 +126,9 @@ const settings = definePluginSettings({
 function resolveMode(guildId: string | null | undefined, channelId: string | null | undefined): Mode {
     if (channelId && channelRules[channelId]?.mode) return channelRules[channelId].mode!;
     if (guildId && guildRules[guildId]?.mode) return guildRules[guildId].mode!;
-    return (settings.store.defaultMode as Mode) ?? "balanced";
+    // Fallback matches the configured `defaultMode.default` so a corrupted /
+    // missing setting never silently weakens the filter.
+    return (settings.store.defaultMode as Mode) ?? "strict";
 }
 
 /**
@@ -167,11 +170,26 @@ interface Decision {
 /**
  * The core engine: given a media candidate, decide what to do with it.
  *
+ * Order of evaluation is deliberate:
+ *   1. HARD_BLACKLIST — always wins, cannot be bypassed by trust score, "off"
+ *      mode, or any user-controlled allowlist.
+ *   2. Mode "off" — short-circuit show.
+ *   3. Trusted user (score ≥ 80) — short-circuit show.
+ *   4. Per-(guild, channel) allowlist + favorites + always-trusted hosts.
+ *   5. Fallback: hide (strict) or blur (balanced).
+ *
  * @param candidate Media metadata gathered by a Webpack patch.
  */
 function decideMedia(candidate: MediaCandidate): Decision {
     const hostname = extractHostname(candidate.url);
     const mode = resolveMode(candidate.guildId, candidate.channelId);
+
+    // Phishing CDNs are blocked unconditionally — trust scores, "off" mode and
+    // user-trusted users must NOT be able to override this.
+    if (isBlacklisted(hostname)) {
+        recordLog(candidate, hostname, "blocked");
+        return { action: "hide", hostname };
+    }
 
     if (mode === "off") {
         recordLog(candidate, hostname, "allowed");
@@ -246,9 +264,14 @@ async function loadRules(): Promise<void> {
 
 /**
  * Append a host to the global allowlist (used by the "Trust site" button).
+ *
+ * The host is validated against the same regex used by the settings UI so
+ * placeholders like "(unknown)" — produced when extractHostname returns null
+ * — can never poison `allowedDomains` and break the settings panel.
  */
 function trustDomain(host: string): void {
     if (!host) return;
+    if (validateDomainList(host) !== true) return;
     const cur = parseDomainList(settings.store.allowedDomains);
     if (cur.includes(host)) return;
     cur.push(host);

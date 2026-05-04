@@ -96,6 +96,20 @@ export function hostnameMatches(host: string, pattern: string): boolean {
 }
 
 /**
+ * Returns true when `host` matches any pattern in `HARD_BLACKLIST`. The
+ * hard blacklist cannot be bypassed by trust score, "off" mode, or any
+ * user-controlled allowlist — callers should check this *before* applying
+ * any allow rules.
+ */
+export function isBlacklisted(host: string | null | undefined): boolean {
+    if (!host) return false;
+    for (const bad of HARD_BLACKLIST) {
+        if (hostnameMatches(host, bad)) return true;
+    }
+    return false;
+}
+
+/**
  * Validate that a comma-separated list of patterns is well-formed.
  * Returns either `true` (valid) or a human-readable error message string.
  *
