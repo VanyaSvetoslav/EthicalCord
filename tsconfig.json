@@ -1,0 +1,35 @@
+{
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "jsx": "preserve",
+        "strict": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noImplicitOverride": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUncheckedIndexedAccess": false,
+        "esModuleInterop": true,
+        "allowSyntheticDefaultImports": true,
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "isolatedModules": false,
+        "noEmit": true,
+        "baseUrl": ".",
+        "paths": {
+            "@api/*": ["node_modules/@vencord/types/api/*"],
+            "@components/*": ["node_modules/@vencord/types/components/*"],
+            "@utils/*": ["node_modules/@vencord/types/utils/*"],
+            "@webpack": ["node_modules/@vencord/types/webpack/index"],
+            "@webpack/common": ["node_modules/@vencord/types/webpack/common/index"],
+            "@plugins/*": ["node_modules/@vencord/types/plugins/*"],
+            "@vencord/discord-types": ["node_modules/@vencord/types/discord-types"],
+            "@vencord/discord-types/*": ["node_modules/@vencord/types/discord-types/*"]
+        }
+    },
+    "include": ["index.tsx", "components/**/*", "utils/**/*"],
+    "exclude": ["node_modules"]
+}
